@@ -1,0 +1,25 @@
+name: Discord announcements
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: discord-announcements
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'TechnikWeber/.github'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Load publisher from the triggering commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/contents/.github/discord.py?ref=$GITHUB_SHA" -H 'Accept:application/vnd.github.raw+json' > publisher.py
+      - name: Announce new releases and blog posts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCEMENTS }}
+        run: python3 publisher.py
